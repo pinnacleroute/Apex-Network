@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Private Membership Platform — WordPress Phase 1 PoC</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN SYSTEM & CSS VARIABLES
+       ========================================================================== */
+    :root {
+      /* Brand Palette */
+      --color-primary: #0f172a;       /* Deep Navy */
+      --color-primary-light: #1e293b; /* Slate Dark */
+      --color-accent: #d97706;        /* Muted Gold */
+      --color-accent-hover: #b45309;  /* Dark Gold */
+      --color-secondary: #475569;     /* Slate Blue/Grey */
+      --color-bg: #f8fafc;            /* Off-White */
+      --color-surface: #ffffff;       /* Pure White */
+      --color-border: #e2e8f0;       /* Border Grey */
+      --color-border-dark: #cbd5e1;  /* Darker Border */
+      
+      /* Typography & Text */
+      --color-text: #0f172a;          /* Charcoal Dark */
+      --color-text-muted: #64748b;    /* Slate Muted */
+      --color-text-light: #94a3b8;    /* Soft Grey */
+      --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --font-heading: Georgia, Cambria, "Times New Roman", Times, serif;
+
+      /* Feedback & Status Colors */
+      --color-success: #166534;       /* Muted Green */
+      --color-success-bg: #f0fdf4;
+      --color-warning: #9a3412;       /* Amber/Brown */
+      --color-warning-bg: #fffbeeb;
+      --color-error: #991b1b;         /* Restrained Red */
+      --color-error-bg: #fef2f2;
+      --color-info: #1e40af;          /* Medium Blue */
+      --color-info-bg: #eff6ff;
+
+      /* Layout & Shadows */
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --transition-fast: 0.2s ease;
+      --max-width: 1280px;
+    }
+
+    /* Reset & Base Styles */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-main);
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      line-height: 1.6;
+      font-size: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--color-primary); text-decoration: none; transition: color var(--transition-fast); }
+    a:hover { color: var(--color-accent); }
+    img { max-width: 100%; height: auto; display: block; }
+    button, input, select, textarea { font: inherit; }
+
+    /* Layout Containers */
+    .container { max-width: var(--max-width); margin: 0 auto; padding: 0 1.5rem; width: 100%; }
+    .page-wrapper { display: flex; flex-direction: column; flex: 1; }
+    .main-content { flex: 1; padding: 2.5rem 0; }
+
+    /* Utility Helpers */
+    .hidden { display: none !important; }
+    .text-center { text-align: center; }
+    .text-muted { color: var(--color-text-muted); }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+    .mb-1 { margin-bottom: 0.5rem; }
+    .mb-2 { margin-bottom: 1rem; }
+    .mb-3 { margin-bottom: 1.5rem; }
+    .mb-4 { margin-bottom: 2rem; }
+
+    /* Typography System */
+    h1, h2, h3, h4, h5 { font-family: var(--font-main); color: var(--color-primary); font-weight: 700; line-height: 1.25; }
+    h1 { font-size: 2.5rem; letter-spacing: -0.02em; }
+    h2 { font-size: 1.875rem; letter-spacing: -0.01em; margin-bottom: 1rem; }
+    h3 { font-size: 1.35rem; }
+    h4 { font-size: 1.1rem; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-active, .badge-paid, .badge-completed { background: var(--color-success-bg); color: var(--color-success); border: 1px solid rgba(22, 101, 52, 0.2); }
+    .badge-pending, .badge-warning { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid rgba(154, 52, 18, 0.2); }
+    .badge-failed, .badge-expired, .badge-error { background: var(--color-error-bg); color: var(--color-error); border: 1px solid rgba(153, 27, 27, 0.2); }
+    .badge-info, .badge-pro { background: var(--color-info-bg); color: var(--color-info); border: 1px solid rgba(30, 64, 175, 0.2); }
+
+    /* Button Toolkit */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      gap: 0.5rem;
+      text-align: center;
+    }
+    .btn-primary { background-color: var(--color-primary); color: #fff; }
+    .btn-primary:hover { background-color: var(--color-primary-light); color: #fff; }
+    .btn-accent { background-color: var(--color-accent); color: #fff; }
+    .btn-accent:hover { background-color: var(--color-accent-hover); color: #fff; }
+    .btn-secondary { background-color: #fff; color: var(--color-primary); border-color: var(--color-border-dark); }
+    .btn-secondary:hover { background-color: var(--color-bg); border-color: var(--color-primary); }
+    .btn-sm { padding: 0.4rem 0.85rem; font-size: 0.85rem; }
+    .btn-block { width: 100%; }
+
+    /* Form Components */
+    .form-group { margin-bottom: 1.25rem; }
+    .form-label { display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.4rem; color: var(--color-primary); }
+    .form-control {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      border: 1px solid var(--color-border-dark);
+      border-radius: var(--radius-md);
+      background-color: var(--color-surface);
+      color: var(--color-text);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .form-control:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1); }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .checkbox-label { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.9rem; cursor: pointer; }
+    .checkbox-label input { margin-top: 0.2rem; }
+
+    /* Card Panels */
+    .card {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+    /* Modals & Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+    .modal-card {
+      background: var(--color-surface);
+      border-radius: var(--radius-lg);
+      max-width: 600px;
+      width: 100%;
+      padding: 2rem;
+      box-shadow: var(--shadow-lg);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Global Announcement Bar */
+    .announcement-bar {
+      background: var(--color-primary);
+      color: #fff;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .announcement-bar button { background: none; border: none; color: #fff; cursor: pointer; font-size: 1rem; }
+
+    /* Header & Navigation System */
+    .site-header {
+      background-color: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; height: 72px; }
+    .brand-logo { font-size: 1.4rem; font-weight: 800; color: var(--color-primary); letter-spacing: -0.03em; display: flex; align-items: center; gap: 0.5rem; }
+    .brand-logo span { color: var(--color-accent); }
+    .nav-menu { display: flex; align-items: center; gap: 1.5rem; list-style: none; }
+    .nav-link { font-weight: 500; font-size: 0.95rem; color: var(--color-secondary); cursor: pointer; }
+    .nav-link:hover, .nav-link.active { color: var(--color-primary); }
+    .mobile-menu-toggle { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-primary); }
+
+    /* Footer System */
+    .site-footer {
+      background-color: var(--color-primary);
+      color: #94a3b8;
+      padding: 4rem 0 2rem;
+      margin-top: auto;
+      font-size: 0.9rem;
+    }
+    .site-footer h4 { color: #fff; margin-bottom: 1rem; font-size: 1rem; }
+    .site-footer a { color: #cbd5e1; }
+    .site-footer a:hover { color: #fff; }
+    .footer-grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 2.5rem; margin-bottom: 3rem; }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+
+    /* Demo Quick Switcher Banner */
+    .demo-bar {
+      background: var(--color-accent);
+      color: #fff;
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 500;
+    }
+    .demo-bar select {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #fff;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+    }
+
+    /* Accordion Control */
+    .accordion-item { border: 1px solid var(--color-border); border-radius: var(--radius-md); margin-bottom: 0.75rem; background: var(--color-surface); overflow: hidden; }
+    .accordion-header { width: 100%; text-align: left; padding: 1rem 1.25rem; font-weight: 600; background: none; border: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; color: var(--color-primary); }
+    .accordion-content { padding: 0 1.25rem 1.25rem; display: none; color: var(--color-text-muted); font-size: 0.95rem; border-top: 1px solid var(--color-bg); }
+    .accordion-item.active .accordion-content { display: block; }
+
+    /* Checkout & Steppers */
+    .checkout-layout { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; }
+    .stepper { display: flex; justify-content: space-between; margin-bottom: 2.5rem; position: relative; }
+    .stepper::before { content: ""; position: absolute; top: 18px; left: 0; right: 0; height: 2px; background: var(--color-border); z-index: 1; }
+    .step-item { position: relative; z-index: 2; background: var(--color-bg); padding: 0 0.5rem; text-align: center; font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); }
+    .step-number { width: 36px; height: 36px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-border-dark); display: flex; align-items: center; justify-content: center; margin: 0 auto 0.4rem; font-weight: 700; color: var(--color-text-muted); }
+    .step-item.active .step-number { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+    .step-item.active { color: var(--color-primary); }
+    .step-item.completed .step-number { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+
+    /* Admin & Data Tables */
+    .table-responsive { width: 100%; overflow-x: auto; background: var(--color-surface); border-radius: var(--radius-md); border: 1px solid var(--color-border); }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+    .data-table th, .data-table td { padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--color-border); }
+    .data-table th { background: var(--color-bg); font-weight: 600; color: var(--color-secondary); }
+    .data-table tbody tr:hover { background-color: var(--color-bg); }
+
+    /* Tabs Component */
+    .tabs-header { display: flex; border-bottom: 2px solid var(--color-border); gap: 1.5rem; margin-bottom: 1.5rem; }
+    .tab-btn { background: none; border: none; padding: 0.75rem 0; font-weight: 600; font-size: 0.95rem; color: var(--color-text-muted); cursor: pointer; position: relative; }
+    .tab-btn.active { color: var(--color-primary); }
+    .tab-btn.active::after { content: ""; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: var(--color-primary); }
+
+    /* Toast Notifications */
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 0.5rem; }
+    .toast { background: var(--color-primary); color: #fff; padding: 0.9rem 1.25rem; border-radius: var(--radius-md); box-shadow: var(--shadow-lg); font-size: 0.9rem; display: flex; align-items: center; gap: 0.75rem; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .checkout-layout { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+    }
+    @media (max-width: 768px) {
+      .nav-menu { display: none; position: absolute; top: 72px; left: 0; right: 0; background: var(--color-surface); flex-direction: column; padding: 1.5rem; border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-md); }
+      .nav-menu.open { display: flex; }
+      .mobile-menu-toggle { display: block; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Demo Control Bar -->
+  <div class="demo-bar">
+    <div><strong>Phase 1 Proof of Concept</strong> — WordPress, WooCommerce & Elementor Ready</div>
+    <div>
+      <label for="demo-role-select">View Role Demo: </label>
+      <select id="demo-role-select" onchange="app.switchDemoRole(this.value)">
+        <option value="guest">Public Guest</option>
+        <option value="active">Active Member (Individual)</option>
+        <option value="premium">Premium Member</option>
+        <option value="expired">Expired Member</option>
+        <option value="admin">Platform Administrator</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Announcement Bar -->
+  <div id="announcement-bar" class="announcement-bar">
+    <span>Applications for the Q3 Executive Private Intake are currently open. Limited seats remaining.</span>
+    <button onclick="document.getElementById('announcement-bar').classList.add('hidden')">&times;</button>
+  </div>
+
+  <!-- Main Application Wrapper -->
+  <div class="page-wrapper">
+    
+    <!-- Global Dynamic Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand-logo" onclick="app.navigate('home')">
+          APEX <span>NETWORK</span>
+        </a>
+        <button class="mobile-menu-toggle" onclick="app.toggleMobileMenu()">&#9776;</button>
+        <ul class="nav-menu" id="nav-menu-links">
+          <!-- Injected via JavaScript based on Route & Role -->
+        </ul>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main class="main-content" id="app-view">
+      <!-- Views will be dynamically rendered here -->
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <div class="brand-logo mb-2" style="color: #fff;">APEX <span>NETWORK</span></div>
+            <p style="margin-bottom: 1rem; max-width: 320px;">A private membership organization delivering trusted executive insights, accredited frameworks, and peer access.</p>
+            <p style="font-size: 0.8rem;">WordPress Implementation Framework: GeneratePress + Elementor Pro + WooCommerce Memberships.</p>
+          </div>
+          <div>
+            <h4>Membership</h4>
+            <p class="mb-1"><a onclick="app.navigate('membership')">Compare Plans</a></p>
+            <p class="mb-1"><a onclick="app.navigate('register')">Apply for Access</a></p>
+            <p class="mb-1"><a onclick="app.navigate('login')">Member Portal</a></p>
+            <p class="mb-1"><a onclick="app.navigate('faq')">FAQ</a></p>
+          </div>
+          <div>
+            <h4>Platform</h4>
+            <p class="mb-1"><a onclick="app.navigate('resources')">Member Library</a></p>
+            <p class="mb-1"><a onclick="app.navigate('support')">Support Center</a></p>
+            <p class="mb-1"><a onclick="app.navigate('email-previews')">Email Templates</a></p>
+          </div>
+          <div>
+            <h4>Legal & Compliance</h4>
+            <p class="mb-1"><a href="#">Privacy Policy</a></p>
+            <p class="mb-1"><a href="#">Terms & Conditions</a></p>
+            <p class="mb-1"><a href="#">Cookie Policy</a></p>
+            <p class="mb-1"><a href="#" onclick="app.openCookieModal()">Manage Preferences</a></p>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <div>&copy; 2026 Apex Private Membership Network. All rights reserved. Mock Proof of Concept.</div>
+          <div>System Status: <span style="color: #4ade80;">Operational</span></div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Dynamic Modal Overlay -->
+  <div class="modal-overlay hidden" id="global-modal">
+    <div class="modal-card" id="global-modal-content"></div>
+  </div>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT APPLICATION ENGINE
+       ========================================================================== -->
+  <script>
+    /* --------------------------------------------------------------------------
+       1. MOCK DATABASE & SYSTEM STATE
+       -------------------------------------------------------------------------- */
+    const db = {
+      currentUser: null,
+      
+      plans: [
+        { id: 'ind', name: 'Individual Membership', priceMonthly: 49, priceAnnual: 490, badge: 'Best for Professionals', features: ['Core Resource Library', 'Monthly Industry Briefings', 'Standard Support', 'Digital ID Card'] },
+        { id: 'pro', name: 'Professional Membership', priceMonthly: 99, priceAnnual: 990, badge: 'Most Popular', popular: true, features: ['Full Resource & Template Access', 'Priority Event Invitations', 'Private Peer Network Access', 'Priority Support', 'Quarterly Workshops'] },
+        { id: 'org', name: 'Organisation Membership', priceMonthly: 299, priceAnnual: 2990, badge: 'Best for Teams', features: ['Up to 10 Team Seats', 'Centralized Billing Management', 'Dedicated Account Manager', 'Custom Team Onboarding', 'All Pro Features Included'] }
+      ],
+
+      members: [
+        { id: 101, name: 'Eleanor Vance', email: 'member@example.com', plan: 'Individual Membership', status: 'Active', registered: '2025-11-12', renewal: '2026-11-12', completion: 100 },
+        { id: 102, name: 'Marcus Sterling', email: 'premium@example.com', plan: 'Professional Membership', status: 'Active', registered: '2025-08-04', renewal: '2026-08-04', completion: 90 },
+        { id: 103, name: 'David Thorne', email: 'expired@example.com', plan: 'Individual Membership', status: 'Expired', registered: '2024-05-10', renewal: '2025-05-10', completion: 100 },
+        { id: 104, name: 'Sarah Jenkins', email: 'admin@example.com', plan: 'Organisation Membership', status: 'Active', role: 'admin', registered: '2024-01-15', renewal: '2027-01-15', completion: 100 },
+        { id: 105, name: 'Julian Hayes', email: 'j.hayes@apex.org', plan: 'Professional Membership', status: 'Pending Approval', registered: '2026-07-28', renewal: '2027-07-28', completion: 60 },
+        { id: 106, name: 'Claire Bennett', email: 'c.bennett@horizon.com', plan: 'Organisation Membership', status: 'Active', registered: '2026-02-19', renewal: '2027-02-19', completion: 85 }
+      ],
+
+      resources: [
+        { id: 1, title: '2026 Enterprise Digital Transformation Benchmark', cat: 'Reports', type: 'PDF Report', date: '2026-07-15', access: 'Pro Access', time: '15 min read', desc: 'Comprehensive research on infrastructure modernization across 450 mid-market enterprises.', restricted: false, saved: false },
+        { id: 2, title: 'B2B Marketing Automation Playbook & Schematics', cat: 'Guides', type: 'Strategy Guide', date: '2026-06-20', access: 'All Members', time: '22 min read', desc: 'Step-by-step lead routing, scoring models, and integration workflows for CRM platforms.', restricted: false, saved: true },
+        { id: 3, title: 'Quarterly Executive Leadership Roundtable Video', cat: 'Videos', type: 'Webinar', date: '2026-07-02', access: 'Pro Access', time: '45 mins', desc: 'Panel discussion on capital allocation and strategic workforce planning.', restricted: false, saved: false },
+        { id: 4, title: 'SaaS Customer Retention & Churn Reduction Matrix', cat: 'Templates', type: 'XLSX Template', date: '2026-05-11', access: 'All Members', time: 'Downloadable', desc: 'Interactive spreadsheet for calculating cohorts and customer lifetime value.', restricted: false, saved: false },
+        { id: 5, title: 'Boardroom Presentation & Governance Deck (2026)', cat: 'Templates', type: 'PPTX Deck', date: '2026-07-22', access: 'Org Access', time: 'Downloadable', desc: 'Fully customizable slide master designed for enterprise quarterly investor updates.', restricted: true, saved: false }
+      ],
+
+      orders: [
+        { id: 'ORD-9482', member: 'Eleanor Vance', plan: 'Individual Membership (Annual)', amount: '$490.00', status: 'Completed', date: '2025-11-12' },
+        { id: 'ORD-8271', member: 'Marcus Sterling', plan: 'Professional Membership (Annual)', amount: '$990.00', status: 'Completed', date: '2025-08-04' },
+        { id: 'ORD-7712', member: 'David Thorne', plan: 'Individual Membership (Monthly)', amount: '$49.00', status: 'Failed', date: '2025-05-10' },
+        { id: 'ORD-9910', member: 'Julian Hayes', plan: 'Professional Membership (Annual)', amount: '$990.00', status: 'Pending', date: '2026-07-28' }
+      ],
+
+      notifications: [
+        { id: 1, title: 'Annual Renewal Notice', text: 'Your Individual Membership will renew automatically on Nov 12, 2026.', date: '2 hours ago', read: false },
+        { id: 2, title: 'New Executive Briefing Available', text: 'The 2026 Enterprise Digital Transformation Benchmark has been published.', date: '1 day ago', read: false },
+        { id: 3, title: 'Profile Verification Complete', text: 'Your professional credentials have been verified by the membership committee.', date: '3 days ago', read: true }
+      ]
+    };
+
+    /* --------------------------------------------------------------------------
+       2. ROUTER & CONTROLLER ENGINE
+       -------------------------------------------------------------------------- */
+    const app = {
+      currentRoute: 'home',
+      currentRole: 'guest',
+      billingCycle: 'annual', // 'monthly' or 'annual'
+      registrationData: { step: 1, plan: 'pro' },
+      onboardingData: { step: 1 },
+
+      init: function() {
+        this.renderHeader();
+        this.navigate('home');
+      },
+
+      switchDemoRole: function(role) {
+        this.currentRole = role;
+        if (role === 'guest') db.currentUser = null;
+        else if (role === 'active') db.currentUser = db.members[0];
+        else if (role === 'premium') db.currentUser = db.members[1];
+        else if (role === 'expired') db.currentUser = db.members[2];
+        else if (role === 'admin') db.currentUser = db.members[3];
+
+        this.toast(`Switched view context to: ${role.toUpperCase()}`);
+        this.renderHeader();
+        
+        if (role === 'admin') this.navigate('admin-dashboard');
+        else if (role !== 'guest') this.navigate('dashboard');
+        else this.navigate('home');
+      },
+
+      navigate: function(route, params = {}) {
+        this.currentRoute = route;
+        window.scrollTo(0, 0);
+        const container = document.getElementById('app-view');
+        this.renderHeader();
+
+        switch(route) {
+          case 'home': container.innerHTML = this.views.home(); break;
+          case 'membership': container.innerHTML = this.views.membership(); break;
+          case 'register': container.innerHTML = this.views.register(); break;
+          case 'login': container.innerHTML = this.views.login(); break;
+          case 'checkout': container.innerHTML = this.views.checkout(); break;
+          case 'confirmation': container.innerHTML = this.views.confirmation(); break;
+          case 'onboarding': container.innerHTML = this.views.onboarding(); break;
+          case 'dashboard': container.innerHTML = this.views.dashboard(); break;
+          case 'resources': container.innerHTML = this.views.resources(); break;
+          case 'resource-detail': container.innerHTML = this.views.resourceDetail(params.id); break;
+          case 'account': container.innerHTML = this.views.account(); break;
+          case 'billing': container.innerHTML = this.views.billing(); break;
+          case 'support': container.innerHTML = this.views.support(); break;
+          case 'notifications': container.innerHTML = this.views.notifications(); break;
+          case 'admin-dashboard': container.innerHTML = this.views.adminDashboard(); break;
+          case 'admin-members': container.innerHTML = this.views.adminMembers(); break;
+          case 'admin-orders': container.innerHTML = this.views.adminOrders(); break;
+          case 'email-previews': container.innerHTML = this.views.emailPreviews(); break;
+          case 'faq': container.innerHTML = this.views.faq(); break;
+          default: container.innerHTML = this.views.home();
+        }
+      },
+
+      toggleMobileMenu: function() {
+        document.getElementById('nav-menu-links').classList.toggle('open');
+      },
+
+      toast: function(message) {
+        const c = document.getElementById('toast-container');
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.innerHTML = `<span>&#10003;</span> ${message}`;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+      },
+
+      renderHeader: function() {
+        const menu = document.getElementById('nav-menu-links');
+        let links = '';
+
+        if (this.currentRole === 'admin') {
+          links = `
+            <li><a class="nav-link" onclick="app.navigate('admin-dashboard')">Admin Dashboard</a></li>
+            <li><a class="nav-link" onclick="app.navigate('admin-members')">Members</a></li>
+            <li><a class="nav-link" onclick="app.navigate('admin-orders')">Orders</a></li>
+            <li><a class="nav-link" onclick="app.navigate('dashboard')">Member View</a></li>
+            <li><button class="btn btn-secondary btn-sm" onclick="app.switchDemoRole('guest')">Logout</button></li>
+          `;
+        } else if (this.currentRole !== 'guest') {
+          links = `
+            <li><a class="nav-link" onclick="app.navigate('dashboard')">Dashboard</a></li>
+            <li><a class="nav-link" onclick="app.navigate('resources')">Library</a></li>
+            <li><a class="nav-link" onclick="app.navigate('billing')">Billing</a></li>
+            <li><a class="nav-link" onclick="app.navigate('account')">Account</a></li>
+            <li><a class="nav-link" onclick="app.navigate('support')">Support</a></li>
+            <li><a class="nav-link" onclick="app.navigate('notifications')">Notifications (${db.notifications.filter(n=>!n.read).length})</a></li>
+            <li><button class="btn btn-secondary btn-sm" onclick="app.switchDemoRole('guest')">Logout</button></li>
+          `;
+        } else {
+          links = `
+            <li><a class="nav-link" onclick="app.navigate('home')">Home</a></li>
+            <li><a class="nav-link" onclick="app.navigate('membership')">Membership Tiers</a></li>
+            <li><a class="nav-link" onclick="app.navigate('resources')">Preview Library</a></li>
+            <li><a class="nav-link" onclick="app.navigate('faq')">FAQ</a></li>
+            <li><a class="nav-link" onclick="app.navigate('login')">Sign In</a></li>
+            <li><button class="btn btn-accent btn-sm" onclick="app.navigate('register')">Apply Now</button></li>
+          `;
+        }
+        menu.innerHTML = links;
+      },
+
+      /* --------------------------------------------------------------------------
+         3. VIEW RENDERERS (HTML TEMPLATES)
+         -------------------------------------------------------------------------- */
+      views: {
+        
+        // PUBLIC HOMEPAGE
+        home: function() {
+          return `
+            <!-- Hero Section -->
+            <section style="background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%); padding: 4rem 0; border-bottom: 1px solid var(--color-border);">
+              <div class="container grid-2" style="align-items: center;">
+                <div>
+                  <span class="badge badge-info mb-2">By Invitation & Application Only</span>
+                  <h1 class="mb-3">A Private Community Built Around Trusted Insights & Long-Term Value.</h1>
+                  <p class="text-muted mb-4" style="font-size: 1.1rem;">Connect with industry leaders, access accredited frameworks, and leverage benchmark research in a secure, peer-filtered environment.</p>
+                  <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="app.navigate('register')">Become a Member</button>
+                    <button class="btn btn-secondary" onclick="app.navigate('membership')">Explore Plans & Benefits</button>
+                  </div>
+                  <p class="text-muted" style="font-size: 0.8rem; margin-top: 1.5rem;">&#128274; Verified Credentials Required &bull; Encrypted Member Portal &bull; Enterprise Ready</p>
+                </div>
+                <div>
+                  <div class="card" style="padding: 2rem; background: var(--color-primary); color: #fff;">
+                    <h3 style="color: #fff;" class="mb-2">Member Portal Preview</h3>
+                    <p style="color: #94a3b8; font-size: 0.9rem;" class="mb-3">Real-time access to executive benchmarks and peer roundtables.</p>
+                    <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: var(--radius-md);" class="mb-2">
+                      <small style="color: var(--color-accent);">NEW REPORT RELEASED</small>
+                      <div style="font-weight: 600;">2026 Enterprise Digital Transformation Benchmark</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: var(--radius-md);">
+                      <small style="color: #4ade80;">UPCOMING EVENT</small>
+                      <div style="font-weight: 600;">Q3 Executive Leadership Roundtable (Aug 14)</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Credibility Section -->
+            <section class="container" style="padding: 3rem 0;">
+              <div class="grid-4 text-center">
+                <div class="card">
+                  <h2 style="font-size: 2.2rem; color: var(--color-accent);">1,250+</h2>
+                  <p class="text-muted">Verified Active Members</p>
+                </div>
+                <div class="card">
+                  <h2 style="font-size: 2.2rem; color: var(--color-accent);">98.4%</h2>
+                  <p class="text-muted">Annual Retention Rate</p>
+                </div>
+                <div class="card">
+                  <h2 style="font-size: 2.2rem; color: var(--color-accent);">180+</h2>
+                  <p class="text-muted">Exclusive Playbooks & Decks</p>
+                </div>
+                <div class="card">
+                  <h2 style="font-size: 2.2rem; color: var(--color-accent);">$4.2M</h2>
+                  <p class="text-muted">Member Value Delivered</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- About Platform -->
+            <section style="background: var(--color-surface); padding: 4rem 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border);">
+              <div class="container grid-2" style="align-items: center;">
+                <div>
+                  <h2>Purpose-Built For Executive Excellence</h2>
+                  <p class="text-muted mb-3">Apex Network bridges the gap between raw data and actionable strategic execution. We filter out public web noise, providing a curated space for decision-makers.</p>
+                  <ul style="list-style-type: none;" class="mb-4">
+                    <li class="mb-2">&#10003; <strong>Vetted Peer Registry:</strong> Engage directly with verified leaders.</li>
+                    <li class="mb-2">&#10003; <strong>Proprietary Toolkits:</strong> Unrestricted access to production-ready templates.</li>
+                    <li class="mb-2">&#10003; <strong>Zero Advertising:</strong> Completely private, non-commercial environment.</li>
+                  </ul>
+                  <button class="btn btn-secondary" onclick="app.navigate('membership')">View Access Criteria</button>
+                </div>
+                <div>
+                  <div class="card" style="background: var(--color-bg);">
+                    <h3>How Membership Works</h3>
+                    <br/>
+                    <ol style="padding-left: 1.2rem; line-height: 2;">
+                      <li>Select your target membership tier.</li>
+                      <li>Complete the professional credential audit.</li>
+                      <li>Gain immediate access to portal frameworks.</li>
+                      <li>Participate in private quarterly summits.</li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Membership Plan Preview -->
+            <section class="container" style="padding: 4rem 0;">
+              <div class="text-center mb-4">
+                <h2>Structured Access Tiers</h2>
+                <p class="text-muted">Select the tier that aligns with your professional scope.</p>
+              </div>
+              <div class="grid-3">
+                ${db.plans.map(p => `
+                  <div class="card card-hover" style="display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+                    ${p.popular ? `<span class="badge badge-pro" style="position: absolute; top: -12px; right: 20px;">${p.badge}</span>` : ''}
+                    <div>
+                      <h3>${p.name}</h3>
+                      <p class="text-muted mb-3" style="font-size: 0.85rem;">${p.badge}</p>
+                      <div style="font-size: 2rem; font-weight: 800; color: var(--color-primary);" class="mb-3">
+                        $${p.priceAnnual} <span style="font-size: 0.9rem; font-weight: normal; color: var(--color-text-muted);">/ year</span>
+                      </div>
+                      <ul style="list-style-type: none; margin-bottom: 2rem; font-size: 0.9rem;">
+                        ${p.features.map(f => `<li class="mb-2">&#10003; ${f}</li>`).join('')}
+                      </ul>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="app.navigate('register')">Select ${p.name}</button>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        },
+
+        // DEDICATED MEMBERSHIP COMPARISON PAGE
+        membership: function() {
+          return `
+            <div class="container">
+              <div class="text-center mb-4">
+                <h1>Membership Access & Tier Comparison</h1>
+                <p class="text-muted">Transparent pricing backed by high-value executive deliverables.</p>
+                <div style="margin-top: 1.5rem; display: inline-flex; background: var(--color-border); padding: 0.25rem; border-radius: var(--radius-md);">
+                  <button class="btn btn-sm ${app.billingCycle === 'annual' ? 'btn-primary' : 'btn-secondary'}" onclick="app.billingCycle='annual'; app.navigate('membership');">Annual Billing (20% Off)</button>
+                  <button class="btn btn-sm ${app.billingCycle === 'monthly' ? 'btn-primary' : 'btn-secondary'}" onclick="app.billingCycle='monthly'; app.navigate('membership');">Monthly Billing</button>
+                </div>
+              </div>
+
+              <div class="grid-3 mb-4">
+                ${db.plans.map(p => {
+                  const price = app.billingCycle === 'annual' ? `$${p.priceAnnual}/yr` : `$${p.priceMonthly}/mo`;
+                  return `
+                    <div class="card">
+                      <h3>${p.name}</h3>
+                      <div style="font-size: 1.8rem; font-weight: 700;" class="mb-2">${price}</div>
+                      <p class="text-muted mb-3" style="font-size: 0.85rem;">${p.badge}</p>
+                      <button class="btn btn-accent btn-block mb-3" onclick="app.navigate('register')">Apply For Tier</button>
+                      <ul style="list-style-type: none; font-size: 0.85rem;">
+                        ${p.features.map(f => `<li class="mb-2">&#10003; ${f}</li>`).join('')}
+                      </ul>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="card mb-4">
+                <h3>Detailed Feature Comparison Matrix</h3>
+                <br/>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Platform Capability</th>
+                        <th>Individual</th>
+                        <th>Professional</th>
+                        <th>Organisation</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>Executive Resource Library Access</td><td>Core Only</td><td>Full Access</td><td>Full Access</td></tr>
+                      <tr><td>Peer Network Directory Listing</td><td>Basic Profile</td><td>Verified Badge</td><td>Corporate Directory</td></tr>
+                      <tr><td>Quarterly Leader Summits</td><td>&#10005;</td><td>&#10003; Included</td><td>&#10003; Priority Seat</td></tr>
+                      <tr><td>Centralized Team Management</td><td>&#10005;</td><td>&#10005;</td><td>&#10003; Up to 10 Seats</td></tr>
+                      <tr><td>Support SLA Response Time</td><td>48 Hours</td><td>12 Hours</td><td>Dedicated Manager</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // MULTI-STEP REGISTRATION
+        register: function() {
+          const step = app.registrationData.step;
+          return `
+            <div class="container" style="max-width: 700px;">
+              <div class="text-center mb-4">
+                <h2>Membership Application</h2>
+                <p class="text-muted">Phase 1 Onboarding & Verification Workflow</p>
+              </div>
+
+              <!-- Stepper Header -->
+              <div class="stepper">
+                <div class="step-item ${step >= 1 ? 'active' : ''}">
+                  <div class="step-number">1</div>
+                  <span>Account</span>
+                </div>
+                <div class="step-item ${step >= 2 ? 'active' : ''}">
+                  <div class="step-number">2</div>
+                  <span>Tier Selection</span>
+                </div>
+                <div class="step-item ${step >= 3 ? 'active' : ''}">
+                  <div class="step-number">3</div>
+                  <span>Credentials</span>
+                </div>
+                <div class="step-item ${step >= 4 ? 'active' : ''}">
+                  <div class="step-number">4</div>
+                  <span>Review</span>
+                </div>
+              </div>
+
+              <div class="card">
+                ${step === 1 ? `
+                  <h3>Step 1: Account Identification</h3>
+                  <p class="text-muted mb-3" style="font-size: 0.9rem;">Set your credentials for secure portal entry.</p>
+                  <div class="form-row">
+                    <div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-control" value="Eleanor" /></div>
+                    <div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-control" value="Vance" /></div>
+                  </div>
+                  <div class="form-group"><label class="form-label">Work Email Address</label><input type="email" class="form-control" value="eleanor@vance-capital.com" /></div>
+                  <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-control" value="••••••••••••" /></div>
+                  <button class="btn btn-primary btn-block" onclick="app.registrationData.step = 2; app.navigate('register');">Continue to Tier Selection &rarr;</button>
+                ` : ''}
+
+                ${step === 2 ? `
+                  <h3>Step 2: Confirm Membership Tier</h3>
+                  <p class="text-muted mb-3" style="font-size: 0.9rem;">Choose the tier that matches your scope.</p>
+                  ${db.plans.map(p => `
+                    <div class="card mb-2" style="border: 2px solid ${app.registrationData.plan === p.id ? 'var(--color-primary)' : 'var(--color-border)'}; cursor: pointer;" onclick="app.registrationData.plan='${p.id}'; app.navigate('register');">
+                      <div class="flex-between">
+                        <strong>${p.name}</strong>
+                        <span class="badge badge-pro">$${p.priceAnnual}/yr</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                  <div class="flex-between" style="margin-top: 1.5rem;">
+                    <button class="btn btn-secondary" onclick="app.registrationData.step = 1; app.navigate('register');">&larr; Back</button>
+                    <button class="btn btn-primary" onclick="app.registrationData.step = 3; app.navigate('register');">Next Step &rarr;</button>
+                  </div>
+                ` : ''}
+
+                ${step === 3 ? `
+                  <h3>Step 3: Professional Verification Credentials</h3>
+                  <p class="text-muted mb-3" style="font-size: 0.9rem;">Required for membership committee audit.</p>
+                  <div class="form-group"><label class="form-label">Current Job Title</label><input type="text" class="form-control" value="Managing Director" /></div>
+                  <div class="form-group"><label class="form-label">Organisation / Firm</label><input type="text" class="form-control" value="Vance Capital Group" /></div>
+                  <div class="form-group"><label class="form-label">LinkedIn Profile URL</label><input type="text" class="form-control" value="https://linkedin.com/in/eleanor-vance" /></div>
+                  <div class="flex-between" style="margin-top: 1.5rem;">
+                    <button class="btn btn-secondary" onclick="app.registrationData.step = 2; app.navigate('register');">&larr; Back</button>
+                    <button class="btn btn-primary" onclick="app.registrationData.step = 4; app.navigate('register');">Review Application &rarr;</button>
+                  </div>
+                ` : ''}
+
+                ${step === 4 ? `
+                  <h3>Step 4: Final Review & Confirmation</h3>
+                  <p class="text-muted mb-3" style="font-size: 0.9rem;">Verify details prior to entering checkout.</p>
+                  <div style="background: var(--color-bg); padding: 1rem; border-radius: var(--radius-md);" class="mb-3">
+                    <p><strong>Applicant:</strong> Eleanor Vance (eleanor@vance-capital.com)</p>
+                    <p><strong>Selected Plan:</strong> Professional Membership ($990.00/yr)</p>
+                    <p><strong>Credentials:</strong> Managing Director, Vance Capital Group</p>
+                  </div>
+                  <label class="checkbox-label mb-3">
+                    <input type="checkbox" checked /> I agree to the Platform Governance Guidelines and Terms of Access.
+                  </label>
+                  <div class="flex-between">
+                    <button class="btn btn-secondary" onclick="app.registrationData.step = 3; app.navigate('register');">&larr; Edit</button>
+                    <button class="btn btn-accent" onclick="app.navigate('checkout');">Proceed to Secure Checkout &rarr;</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        },
+
+        // LOGIN PAGE & CREDENTIAL PANEL
+        login: function() {
+          return `
+            <div class="container" style="max-width: 480px;">
+              <div class="card">
+                <h2 class="text-center mb-1">Member Portal Login</h2>
+                <p class="text-muted text-center mb-4" style="font-size: 0.9rem;">Access your encrypted executive workspace</p>
+
+                <div class="form-group">
+                  <label class="form-label">Email Address</label>
+                  <input type="email" id="login-email" class="form-control" value="member@example.com" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Password</label>
+                  <input type="password" class="form-control" value="••••••••••••" />
+                </div>
+                <div class="flex-between mb-4" style="font-size: 0.85rem;">
+                  <label class="checkbox-label"><input type="checkbox" checked /> Remember Device</label>
+                  <a href="#">Forgot Password?</a>
+                </div>
+                <button class="btn btn-primary btn-block mb-3" onclick="app.switchDemoRole('active')">Sign In to Dashboard</button>
+                <div class="text-center" style="font-size: 0.85rem;">
+                  Don't have an active account? <a onclick="app.navigate('register')">Apply Here</a>
+                </div>
+              </div>
+
+              <!-- Quick Demo Accounts Helper -->
+              <div class="card" style="margin-top: 1.5rem; background: var(--color-bg);">
+                <h4 class="mb-2">Phase 1 Demo Credentials</h4>
+                <p class="text-muted mb-2" style="font-size: 0.8rem;">Click any role to test system state access:</p>
+                <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.8rem;">
+                  <a onclick="app.switchDemoRole('active')"><strong>Active Member:</strong> member@example.com</a>
+                  <a onclick="app.switchDemoRole('premium')"><strong>Premium Member:</strong> premium@example.com</a>
+                  <a onclick="app.switchDemoRole('expired')"><strong>Expired Member:</strong> expired@example.com</a>
+                  <a onclick="app.switchDemoRole('admin')"><strong>Administrator:</strong> admin@example.com</a>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // WOOCOMMERCE-STYLE CHECKOUT
+        checkout: function() {
+          return `
+            <div class="container">
+              <div class="mb-4">
+                <h2>Secure Membership Checkout</h2>
+                <p class="text-muted">WooCommerce WooCommerce-Style Billing Integration Workflow</p>
+              </div>
+
+              <div class="checkout-layout">
+                <div>
+                  <div class="card mb-3">
+                    <h3>1. Billing Information</h3>
+                    <br/>
+                    <div class="form-row">
+                      <div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-control" value="Eleanor" /></div>
+                      <div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-control" value="Vance" /></div>
+                    </div>
+                    <div class="form-group"><label class="form-label">Company Name</label><input type="text" class="form-control" value="Vance Capital Group" /></div>
+                    <div class="form-group"><label class="form-label">Street Address</label><input type="text" class="form-control" value="100 Financial Plaza, Suite 400" /></div>
+                    <div class="form-row">
+                      <div class="form-group"><label class="form-label">City</label><input type="text" class="form-control" value="London" /></div>
+                      <div class="form-group"><label class="form-label">Postcode</label><input type="text" class="form-control" value="EC2A 1NT" /></div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <h3>2. Payment Details</h3>
+                    <br/>
+                    <div style="background: var(--color-bg); padding: 1rem; border-radius: var(--radius-md);" class="mb-3">
+                      <label class="checkbox-label"><input type="radio" name="pay" checked /> Credit / Debit Card (Stripe Gateway)</label>
+                    </div>
+                    <div class="form-group"><label class="form-label">Card Number</label><input type="text" class="form-control" value="4242 •••• •••• 4242" /></div>
+                    <div class="form-row">
+                      <div class="form-group"><label class="form-label">Expiry Date</label><input type="text" class="form-control" value="12/28" /></div>
+                      <div class="form-group"><label class="form-label">CVC Code</label><input type="text" class="form-control" value="888" /></div>
+                    </div>
+                    <button class="btn btn-accent btn-block" onclick="app.navigate('confirmation')">Complete Membership Payment ($990.00) &rarr;</button>
+                  </div>
+                </div>
+
+                <!-- Sticky Order Summary Panel -->
+                <div>
+                  <div class="card" style="position: sticky; top: 90px;">
+                    <h3>Order Summary</h3>
+                    <br/>
+                    <div class="flex-between mb-2">
+                      <span>Professional Membership (Annual)</span>
+                      <strong>$990.00</strong>
+                    </div>
+                    <div class="flex-between mb-2 text-muted" style="font-size: 0.85rem;">
+                      <span>Platform Verification Fee</span>
+                      <span>$0.00</span>
+                    </div>
+                    <div class="flex-between mb-2 text-muted" style="font-size: 0.85rem;">
+                      <span>Tax (VAT 0% - Corporate B2B)</span>
+                      <span>$0.00</span>
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid var(--color-border);" class="mb-2" />
+                    <div class="flex-between mb-3" style="font-size: 1.2rem; font-weight: 700;">
+                      <span>Total Due Today</span>
+                      <span style="color: var(--color-primary);">$990.00</span>
+                    </div>
+                    <p class="text-muted" style="font-size: 0.75rem;">Includes auto-renewal on Aug 4, 2027. Manage subscription anytime in member billing panel.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // ORDER CONFIRMATION
+        confirmation: function() {
+          return `
+            <div class="container" style="max-width: 650px;">
+              <div class="card text-center">
+                <div style="font-size: 3rem; color: var(--color-success);" class="mb-2">&#10004;</div>
+                <h1>Membership Confirmed</h1>
+                <p class="text-muted mb-3">Order Reference: #ORD-9910 &bull; Receipt sent to eleanor@vance-capital.com</p>
+
+                <div style="background: var(--color-bg); text-align: left; padding: 1.25rem; border-radius: var(--radius-md);" class="mb-4">
+                  <div class="flex-between mb-2"><span>Plan:</span><strong>Professional Membership</strong></div>
+                  <div class="flex-between mb-2"><span>Billing Frequency:</span><strong>Annual</strong></div>
+                  <div class="flex-between mb-2"><span>Total Amount Paid:</span><strong>$990.00</strong></div>
+                  <div class="flex-between"><span>Status:</span><span class="badge badge-completed">Paid & Active</span></div>
+                </div>
+
+                <button class="btn btn-primary btn-block" onclick="app.navigate('onboarding')">Proceed to Structured Member Onboarding &rarr;</button>
+              </div>
+            </div>
+          `;
+        },
+
+        // STRUCTURED MEMBER ONBOARDING
+        onboarding: function() {
+          const step = app.onboardingData.step;
+          return `
+            <div class="container" style="max-width: 700px;">
+              <div class="card">
+                <span class="badge badge-info mb-2">Step ${step} of 3</span>
+                <h2>Welcome to Apex Network</h2>
+                <p class="text-muted mb-4">Complete your member setup to personalize your portal resource feed.</p>
+
+                ${step === 1 ? `
+                  <h3>Set Strategic Preferences</h3>
+                  <p class="text-muted mb-3" style="font-size: 0.9rem;">Which executive topics matter most to your firm?</p>
+                  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" class="mb-4">
+                    <span class="badge badge-pro" style="cursor: pointer; padding: 0.5rem;">Digital Transformation</span>
+                    <span class="badge" style="cursor: pointer; padding: 0.5rem; background: var(--color-bg);">Capital Markets</span>
+                    <span class="badge badge-pro" style="cursor: pointer; padding: 0.5rem;">AI Governance</span>
+                    <span class="badge" style="cursor: pointer; padding: 0.5rem; background: var(--color-bg);">Workforce Planning</span>
+                  </div>
+                  <button class="btn btn-primary btn-block" onclick="app.onboardingData.step=2; app.navigate('onboarding');">Save & Continue &rarr;</button>
+                ` : ''}
+
+                ${step === 2 ? `
+                  <h3>Communication Rules</h3>
+                  <p class="text-muted mb-3" style="font-size: 0.9rem;">Choose notification channels.</p>
+                  <label class="checkbox-label mb-2"><input type="checkbox" checked /> Weekly Executive Digest Email</label>
+                  <label class="checkbox-label mb-2"><input type="checkbox" checked /> Urgent Market Briefings & Alerts</label>
+                  <label class="checkbox-label mb-3"><input type="checkbox" /> Peer Roundtable Invitations</label>
+                  <button class="btn btn-primary btn-block" onclick="app.onboardingData.step=3; app.navigate('onboarding');">Next &rarr;</button>
+                ` : ''}
+
+                ${step === 3 ? `
+                  <div class="text-center">
+                    <div style="font-size: 2.5rem; color: var(--color-accent);" class="mb-2">&#9733;</div>
+                    <h3>Setup Complete</h3>
+                    <p class="text-muted mb-4">Your personalized portal dashboard is now fully unlocked.</p>
+                    <button class="btn btn-accent btn-block" onclick="app.switchDemoRole('active')">Enter Executive Workspace</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        },
+
+        // SECURE MEMBER DASHBOARD
+        dashboard: function() {
+          const u = db.currentUser || db.members[0];
+          return `
+            <div class="container">
+              <!-- Welcome Header -->
+              <div class="card mb-4" style="background: var(--color-primary); color: #fff;">
+                <div class="flex-between">
+                  <div>
+                    <span class="badge badge-pro" style="background: rgba(255,255,255,0.1); color: #fff; border: none;">${u.plan}</span>
+                    <h1 style="color: #fff; margin-top: 0.5rem;">Welcome Back, ${u.name}</h1>
+                    <p style="color: #94a3b8; font-size: 0.9rem;">Vance Capital Group &bull; Renewal Date: ${u.renewal}</p>
+                  </div>
+                  <div>
+                    <button class="btn btn-accent" onclick="app.navigate('resources')">Explore Library</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Expired Banner Test State -->
+              ${u.status === 'Expired' ? `
+                <div class="card mb-4" style="background: var(--color-error-bg); border-color: var(--color-error);">
+                  <h3 style="color: var(--color-error);">Subscription Expired</h3>
+                  <p class="text-muted mb-2">Your billing attempt on ${u.renewal} failed. Restrictive access mode is active.</p>
+                  <button class="btn btn-accent btn-sm" onclick="app.navigate('billing')">Update Billing Method</button>
+                </div>
+              ` : ''}
+
+              <!-- Grid Overview Widgets -->
+              <div class="grid-4 mb-4">
+                <div class="card">
+                  <small class="text-muted">PROFILE STATUS</small>
+                  <h3>${u.completion}% Complete</h3>
+                  <div style="background: var(--color-border); height: 6px; border-radius: 3px; margin-top: 0.5rem;"><div style="background: var(--color-success); width: ${u.completion}%; height: 100%;"></div></div>
+                </div>
+                <div class="card">
+                  <small class="text-muted">SAVED RESOURCES</small>
+                  <h3>${db.resources.filter(r=>r.saved).length} Items</h3>
+                </div>
+                <div class="card">
+                  <small class="text-muted">UNREAD NOTIFICATIONS</small>
+                  <h3>${db.notifications.filter(n=>!n.read).length} Alerts</h3>
+                </div>
+                <div class="card">
+                  <small class="text-muted">TIER STATUS</small>
+                  <h3><span class="badge badge-active">${u.status}</span></h3>
+                </div>
+              </div>
+
+              <!-- Content Workspace -->
+              <div class="grid-2 mb-4">
+                <div class="card">
+                  <h3>Recent Executive Briefings</h3>
+                  <br/>
+                  ${db.resources.slice(0, 3).map(r => `
+                    <div style="border-bottom: 1px solid var(--color-border); padding-bottom: 0.75rem;" class="mb-2">
+                      <div class="flex-between">
+                        <small class="text-muted">${r.cat} &bull; ${r.date}</small>
+                        <span class="badge badge-info">${r.access}</span>
+                      </div>
+                      <a onclick="app.navigate('resource-detail', {id: ${r.id}})" style="font-weight: 600; display: block; margin-top: 0.2rem;">${r.title}</a>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="card">
+                  <h3>Upcoming Member Roundtables</h3>
+                  <br/>
+                  <div style="background: var(--color-bg); padding: 1rem; border-radius: var(--radius-md);" class="mb-2">
+                    <small style="color: var(--color-accent);">AUG 14, 2026 &bull; 15:00 UTC</small>
+                    <div style="font-weight: 600;">Global Infrastructure & AI Capital Deployment</div>
+                    <p class="text-muted" style="font-size: 0.85rem;">Virtual Boardroom (Limit 25 Participants)</p>
+                    <button class="btn btn-secondary btn-sm" style="margin-top: 0.5rem;" onclick="app.toast('RSVP Submitted successfully')">Reserve Seat</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // MEMBER RESOURCE LIBRARY
+        resources: function() {
+          return `
+            <div class="container">
+              <div class="flex-between mb-4">
+                <div>
+                  <h1>Executive Resource Library</h1>
+                  <p class="text-muted">Search accredited frameworks, market research, and slide masters.</p>
+                </div>
+                <div>
+                  <input type="text" class="form-control" placeholder="Search resources..." style="width: 260px;" />
+                </div>
+              </div>
+
+              <!-- Filter Pills -->
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" class="mb-4">
+                <button class="btn btn-primary btn-sm">All Resources</button>
+                <button class="btn btn-secondary btn-sm">Reports</button>
+                <button class="btn btn-secondary btn-sm">Guides</button>
+                <button class="btn btn-secondary btn-sm">Templates</button>
+                <button class="btn btn-secondary btn-sm">Videos</button>
+              </div>
+
+              <!-- Resource Grid -->
+              <div class="grid-3 mb-4">
+                ${db.resources.map(r => `
+                  <div class="card card-hover" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                      <div class="flex-between mb-2">
+                        <span class="badge badge-info">${r.cat}</span>
+                        <small class="text-muted">${r.time}</small>
+                      </div>
+                      <h3 class="mb-2">${r.title}</h3>
+                      <p class="text-muted mb-3" style="font-size: 0.85rem;">${r.desc}</p>
+                    </div>
+                    <div>
+                      <div class="flex-between" style="border-top: 1px solid var(--color-border); padding-top: 0.75rem;">
+                        <span class="badge ${r.restricted ? 'badge-warning' : 'badge-active'}">${r.access}</span>
+                        <button class="btn btn-secondary btn-sm" onclick="app.navigate('resource-detail', {id: ${r.id}})">View Item</button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        },
+
+        // RESOURCE DETAIL PAGE
+        resourceDetail: function(id) {
+          const item = db.resources.find(r => r.id === parseInt(id)) || db.resources[0];
+          const u = db.currentUser || db.members[0];
+          const isLocked = item.restricted && u.plan !== 'Organisation Membership';
+
+          return `
+            <div class="container" style="max-width: 800px;">
+              <button class="btn btn-secondary btn-sm mb-3" onclick="app.navigate('resources')">&larr; Back to Resource Library</button>
+
+              <div class="card mb-4">
+                <span class="badge badge-info mb-2">${item.cat}</span>
+                <h1>${item.title}</h1>
+                <p class="text-muted mb-3">Published: ${item.date} &bull; Access Level: ${item.access}</p>
+                <hr style="border: 0; border-top: 1px solid var(--color-border);" class="mb-4" />
+
+                ${isLocked ? `
+                  <div class="card" style="background: var(--color-warning-bg); border-color: var(--color-warning); text-align: center; padding: 2.5rem;">
+                    <div style="font-size: 2.5rem; color: var(--color-warning);" class="mb-2">&#128274;</div>
+                    <h3>Restricted Corporate Deliverable</h3>
+                    <p class="text-muted mb-3" style="max-width: 500px; margin: 0 auto;">This slide master deck is available exclusively to Organisation Membership tiers.</p>
+                    <button class="btn btn-accent" onclick="app.navigate('billing')">Upgrade Membership Tier</button>
+                  </div>
+                ` : `
+                  <p class="mb-4" style="font-size: 1.05rem; line-height: 1.8;">
+                    This primary deliverable includes verified data models and structural blueprints. Designed for internal executive briefing and strategic deployment.
+                  </p>
+                  <div style="background: var(--color-bg); padding: 1.5rem; border-radius: var(--radius-md); border: 1px dashed var(--color-border-dark);" class="mb-4 text-center">
+                    <h4>Attached Deliverable Assets</h4>
+                    <p class="text-muted mb-3" style="font-size: 0.85rem;">[PDF / PPTX Executive Package - 14.2 MB]</p>
+                    <button class="btn btn-primary" onclick="app.toast('Downloading deliverable package...')">Download Package</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          `;
+        },
+
+        // ACCOUNT MANAGEMENT
+        account: function() {
+          const u = db.currentUser || db.members[0];
+          return `
+            <div class="container">
+              <h1>Account Settings</h1>
+              <p class="text-muted mb-4">Manage security, notifications, and public network visibility.</p>
+
+              <div class="tabs-header">
+                <button class="tab-btn active">Profile Settings</button>
+                <button class="tab-btn" onclick="app.toast('Switched to Security tab')">Security & 2FA</button>
+                <button class="tab-btn" onclick="app.toast('Switched to Privacy tab')">Privacy Settings</button>
+              </div>
+
+              <div class="card" style="max-width: 650px;">
+                <h3>Personal Identity</h3>
+                <br/>
+                <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-control" value="${u.name}" /></div>
+                <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-control" value="${u.email}" /></div>
+                <div class="form-group"><label class="form-label">Company / Firm</label><input type="text" class="form-control" value="Vance Capital Group" /></div>
+                <button class="btn btn-primary" onclick="app.toast('Profile changes updated successfully.')">Save Account Changes</button>
+              </div>
+            </div>
+          `;
+        },
+
+        // BILLING AND SUBSCRIPTION MANAGEMENT
+        billing: function() {
+          const u = db.currentUser || db.members[0];
+          return `
+            <div class="container">
+              <h1>Subscription & Billing Control</h1>
+              <p class="text-muted mb-4">Manage WooCommerce recurring billing, payment cards, and tax invoices.</p>
+
+              <div class="grid-2 mb-4">
+                <div class="card">
+                  <h3>Active Subscription Plan</h3>
+                  <br/>
+                  <div class="flex-between mb-2"><span>Current Tier:</span><strong>${u.plan}</strong></div>
+                  <div class="flex-between mb-2"><span>Status:</span><span class="badge badge-active">${u.status}</span></div>
+                  <div class="flex-between mb-3"><span>Renewal Date:</span><strong>${u.renewal}</strong></div>
+                  <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary btn-sm" onclick="app.toast('Upgrade modal initiated')">Upgrade Tier</button>
+                    <button class="btn btn-secondary btn-sm" style="color: var(--color-error);" onclick="app.toast('Cancellation requested')">Cancel Subscription</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h3>Payment Method</h3>
+                  <br/>
+                  <p><strong>Visa ending in 4242</strong></p>
+                  <p class="text-muted mb-3" style="font-size: 0.85rem;">Expires 12/2028</p>
+                  <button class="btn btn-secondary btn-sm" onclick="app.toast('Update payment interface opened')">Update Card</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Tax Invoices & Billing History</h3>
+                <br/>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Invoice ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th>Receipt</th></tr>
+                    </thead>
+                    <tbody>
+                      ${db.orders.map(o => `
+                        <tr>
+                          <td>${o.id}</td>
+                          <td>${o.date}</td>
+                          <td>${o.plan}</td>
+                          <td>${o.amount}</td>
+                          <td><span class="badge ${o.status==='Completed'?'badge-completed':'badge-warning'}">${o.status}</span></td>
+                          <td><a onclick="app.toast('Downloading PDF Invoice...')">Download PDF</a></td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // SUPPORT CENTER
+        support: function() {
+          return `
+            <div class="container" style="max-width: 800px;">
+              <h1>Member Support Desk</h1>
+              <p class="text-muted mb-4">Direct priority SLA support for accredited members.</p>
+
+              <div class="grid-2 mb-4">
+                <div class="card">
+                  <h3>Submit SLA Support Request</h3>
+                  <br/>
+                  <div class="form-group"><label class="form-label">Subject Topic</label><input type="text" class="form-control" placeholder="e.g. Access issue with Report" /></div>
+                  <div class="form-group"><label class="form-label">Priority</label><select class="form-control"><option>Standard (24h)</option><option>High SLA (12h)</option></select></div>
+                  <div class="form-group"><label class="form-label">Details</label><textarea class="form-control" rows="3"></textarea></div>
+                  <button class="btn btn-primary btn-block" onclick="app.toast('Support ticket #8812 created.')">Submit Ticket</button>
+                </div>
+
+                <div class="card">
+                  <h3>Active Tickets</h3>
+                  <br/>
+                  <div style="background: var(--color-bg); padding: 1rem; border-radius: var(--radius-md);" class="mb-2">
+                    <div class="flex-between"><small>#8801 &bull; Account Access</small><span class="badge badge-completed">Resolved</span></div>
+                    <div style="font-weight: 600; margin-top: 0.3rem;">Corporate seat expansion request</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // NOTIFICATIONS
+        notifications: function() {
+          return `
+            <div class="container" style="max-width: 700px;">
+              <h1>Member Notifications</h1>
+              <p class="text-muted mb-4">System and subscription activity alerts.</p>
+              
+              <div class="card">
+                ${db.notifications.map(n => `
+                  <div style="padding: 1rem 0; border-bottom: 1px solid var(--color-border);">
+                    <div class="flex-between">
+                      <strong>${n.title}</strong>
+                      <small class="text-muted">${n.date}</small>
+                    </div>
+                    <p class="text-muted" style="font-size: 0.9rem; margin-top: 0.3rem;">${n.text}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        },
+
+        // ADMINISTRATIVE DASHBOARD
+        adminDashboard: function() {
+          return `
+            <div class="container">
+              <div class="flex-between mb-4">
+                <div>
+                  <h1>WordPress Administration Dashboard</h1>
+                  <p class="text-muted">Phase 1 Operational Metrics & Custom Membership Controls</p>
+                </div>
+                <div>
+                  <button class="btn btn-accent btn-sm" onclick="app.navigate('admin-members')">Manage All Members</button>
+                </div>
+              </div>
+
+              <div class="grid-4 mb-4">
+                <div class="card">
+                  <small class="text-muted">TOTAL MEMBERS</small>
+                  <h2>1,250</h2>
+                  <small style="color: var(--color-success);">+12% this month</small>
+                </div>
+                <div class="card">
+                  <small class="text-muted">ANNUAL RECURRING REVENUE</small>
+                  <h2>$620,400</h2>
+                  <small style="color: var(--color-success);">WooCommerce Synchronized</small>
+                </div>
+                <div class="card">
+                  <small class="text-muted">PENDING APPROVALS</small>
+                  <h2>14</h2>
+                  <small style="color: var(--color-warning);">Requires Audit</small>
+                </div>
+                <div class="card">
+                  <small class="text-muted">FAILED RENEWALS</small>
+                  <h2>2</h2>
+                  <small style="color: var(--color-error);">Action Required</small>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Recent System Activity Log</h3>
+                <br/>
+                <ul style="list-style-type: none; font-size: 0.9rem;" class="mb-3">
+                  <li class="mb-2">&#10003; <strong>Julian Hayes</strong> applied for Professional Membership (Audit Pending)</li>
+                  <li class="mb-2">&#10003; <strong>Eleanor Vance</strong> renewed Annual Individual Tier ($490.00)</li>
+                  <li class="mb-2">&#10003; <strong>David Thorne</strong> card renewal declined (Automated email dispatched)</li>
+                </ul>
+              </div>
+            </div>
+          `;
+        },
+
+        // ADMIN MEMBER MANAGEMENT
+        adminMembers: function() {
+          return `
+            <div class="container">
+              <h1>Member Registry Management</h1>
+              <p class="text-muted mb-4">WordPress User Roles & Member Status Controls</p>
+
+              <div class="card">
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>ID</th><th>Member</th><th>Plan</th><th>Status</th><th>Registered</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      ${db.members.map(m => `
+                        <tr>
+                          <td>#${m.id}</td>
+                          <td><strong>${m.name}</strong><br/><small class="text-muted">${m.email}</small></td>
+                          <td>${m.plan}</td>
+                          <td><span class="badge ${m.status==='Active'?'badge-active':m.status==='Expired'?'badge-error':'badge-warning'}">${m.status}</span></td>
+                          <td>${m.registered}</td>
+                          <td>
+                            <button class="btn btn-secondary btn-sm" onclick="app.toast('Editing Member #${m.id}')">Edit</button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // ADMIN ORDERS
+        adminOrders: function() {
+          return `
+            <div class="container">
+              <h1>WooCommerce Transactions & Orders</h1>
+              <p class="text-muted mb-4">Real-time payment order log synced with WooCommerce core.</p>
+
+              <div class="card">
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Order</th><th>Customer</th><th>Product Plan</th><th>Amount</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                      ${db.orders.map(o => `
+                        <tr>
+                          <td>${o.id}</td>
+                          <td>${o.member}</td>
+                          <td>${o.plan}</td>
+                          <td>${o.amount}</td>
+                          <td><span class="badge ${o.status==='Completed'?'badge-completed':'badge-warning'}">${o.status}</span></td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        // EMAIL WORKFLOW PREVIEWS
+        emailPreviews: function() {
+          return `
+            <div class="container" style="max-width: 750px;">
+              <h1>Transactional Email Workflow Previews</h1>
+              <p class="text-muted mb-4">Phase 1 automated notifications sent via WordPress SMTP.</p>
+
+              <div class="card mb-4">
+                <div style="background: var(--color-primary); color: #fff; padding: 1rem; border-radius: var(--radius-sm);" class="mb-3">
+                  <strong>Subject:</strong> Welcome to Apex Network &mdash; Credential Verification Received
+                </div>
+                <p>Dear Eleanor Vance,</p><br/>
+                <p>Thank you for submitting your membership application to Apex Network. Your professional background is currently undergoing review by our membership board.</p><br/>
+                <p>You may log in to complete your profile at any time.</p><br/>
+                <p>Sincerely,<br/><strong>The Apex Membership Committee</strong></p>
+              </div>
+            </div>
+          `;
+        },
+
+        // FAQ ACCORDION
+        faq: function() {
+          return `
+            <div class="container" style="max-width: 800px;">
+              <h1 class="text-center mb-2">Frequently Asked Questions</h1>
+              <p class="text-muted text-center mb-4">Everything you need to know about access and governance.</p>
+
+              <div class="accordion-item active" onclick="this.classList.toggle('active')">
+                <button class="accordion-header"><span>How is professional qualification verified?</span><span>&#9660;</span></button>
+                <div class="accordion-content"><p>Our committee reviews LinkedIn credentials, corporate domain emails, and current organizational position prior to approval.</p></div>
+              </div>
+
+              <div class="accordion-item" onclick="this.classList.toggle('active')">
+                <button class="accordion-header"><span>Can I upgrade my tier later?</span><span>&#9660;</span></button>
+                <div class="accordion-content"><p>Yes, tier upgrades are prorated automatically through our WooCommerce subscription integration.</p></div>
+              </div>
+
+              <div class="accordion-item" onclick="this.classList.toggle('active')">
+                <button class="accordion-header"><span>Is payment processing secure?</span><span>&#9660;</span></button>
+                <div class="accordion-content"><p>All payments are encrypted using Stripe PCI-DSS Level 1 compliant infrastructure.</p></div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    };
+
+    // Initialize Application on Load
+    document.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
